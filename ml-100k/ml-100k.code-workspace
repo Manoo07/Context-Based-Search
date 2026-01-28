@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "ml-100k",
+			"path": "."
+		},
+		{
+			"name": "Backend",
+			"path": "../../Developer/OSI Digital/Context Search/Backend"
+		}
+	],
+	"settings": {}
+}

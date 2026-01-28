@@ -1,0 +1,708 @@
+openapi: 3.1.0
+info:
+  title: MovieRec API
+  description: "\n## MovieRec API - Movie Recommendation System Backend\n\nA production-ready\
+    \ REST API for movie recommendations using the **MovieLens 100K dataset**.\n\n\
+    ### Dataset Information\n- **943 users** with demographic information (age, gender,\
+    \ occupation)\n- **1,682 movies** with genres and IMDb links\n- **100,000 ratings**\
+    \ (1-5 stars) spanning multiple years\n\n### Features\n- \U0001F3AC Movie catalog\
+    \ with genre filtering\n- \U0001F464 User demographic data\n- \u2B50 Rating analysis\
+    \ and statistics\n- \U0001F50D Movie search functionality\n- \U0001F4CA Aggregated\
+    \ statistics\n\n### Tech Stack\n- **Framework:** FastAPI (async Python)\n- **Database:**\
+    \ PostgreSQL 16\n- **ORM:** SQLAlchemy 2.0 (async)\n- **Migrations:** Alembic\n\
+    \n### Use Cases\n- Build recommendation algorithms\n- Analyze user behavior patterns\n\
+    - Study movie rating distributions\n- Create personalized movie suggestions\n\
+    - Train machine learning models\n\n### Resources\n- [MovieLens Dataset](https://grouplens.org/datasets/movielens/)\n\
+    - [GitHub Repository](#)\n- [API Documentation](http://localhost:8000/docs)\n\
+    \    "
+  version: 1.0.0
+  x-logo:
+    url: https://fastapi.tiangolo.com/img/logo-margin/logo-teal.png
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - system
+      - users
+      - system
+      summary: Health check
+      description: "Simple health check endpoint to verify the API is running.\n \
+        \   \n    **Returns:**\n    - Service status\n    - API name\n    - Version\
+        \ number\n    \n    **Use Case:**\n    - Monitoring and load balancer health\
+        \ checks\n    - Verify API deployment\n    - Check service availability"
+      operationId: health_check_api_v1_health_get
+      responses:
+        '200':
+          description: Service is healthy and operational
+          content:
+            application/json:
+              schema: {}
+              example:
+                status: healthy
+                service: MovieRec API
+                version: 1.0.0
+  /api/v1/users/{user_id}:
+    get:
+      tags:
+      - system
+      - users
+      - users
+      summary: Get user by ID
+      description: "Retrieve demographic information about a specific user from the\
+        \ MovieLens 100K dataset.\n    \n    **User Demographics:**\n    - Age\n \
+        \   - Gender (M/F)\n    - Occupation\n    - Zip code\n    \n    **Dataset\
+        \ Info:**\n    - Total users: 943\n    - Valid user IDs: 1-943\n    - All\
+        \ users have rated at least 20 movies"
+      operationId: get_user_api_v1_users__user_id__get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 943
+          minimum: 1
+          description: User ID from MovieLens dataset (1-943)
+          title: User Id
+        description: User ID from MovieLens dataset (1-943)
+        example: 1
+      responses:
+        '200':
+          description: User found successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                age: 24
+                gender: M
+                occupation: technician
+                zip_code: '85711'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              example:
+                detail: User 999 not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users:
+    get:
+      tags:
+      - system
+      - users
+      - users
+      summary: List all users
+      description: "Retrieve a paginated list of users from the MovieLens 100K dataset.\n\
+        \    \n    **Features:**\n    - Pagination with skip and limit\n    - Returns\
+        \ user demographics\n    \n    **Dataset Info:**\n    - 943 total users\n\
+        \    - Age range: 7-73 years\n    - 21 different occupations"
+      operationId: list_users_api_v1_users_get
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of users to skip
+          default: 0
+          title: Skip
+        description: Number of users to skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Maximum number of users to return
+          default: 10
+          title: Limit
+        description: Maximum number of users to return
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+                title: Response List Users Api V1 Users Get
+              example:
+              - id: 1
+                age: 24
+                gender: M
+                occupation: technician
+                zip_code: '85711'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/movies:
+    get:
+      tags:
+      - movies
+      - movies
+      summary: List all movies
+      description: "Retrieve a paginated list of movies from the MovieLens 100K dataset.\n\
+        \    \n    **Features:**\n    - Pagination support with skip and limit parameters\n\
+        \    - Optional filtering by genre\n    - Returns total count for pagination\
+        \ UI\n    \n    **Dataset Info:**\n    - Total movies: 1,682\n    - 19 possible\
+        \ genres\n    - Movies from 1920s to 1990s"
+      operationId: list_movies_api_v1_movies_get
+      parameters:
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of movies to skip (for pagination)
+          default: 0
+          title: Skip
+        description: Number of movies to skip (for pagination)
+        example: 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Maximum number of movies to return (max 100)
+          default: 10
+          title: Limit
+        description: Maximum number of movies to return (max 100)
+        example: 10
+      - name: genre
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by genre (e.g., 'Action', 'Comedy', 'Drama')
+          title: Genre
+        description: Filter by genre (e.g., 'Action', 'Comedy', 'Drama')
+        example: Action
+      responses:
+        '200':
+          description: Successful response with list of movies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovieList'
+              example:
+                movies:
+                - id: 1
+                  title: Toy Story (1995)
+                  release_date: '1995-01-01'
+                  imdb_url: http://us.imdb.com/M/title-exact?Toy%20Story%20(1995)
+                  genres:
+                  - Animation
+                  - Children's
+                  - Comedy
+                total: 1682
+                skip: 0
+                limit: 10
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/movies/{movie_id}:
+    get:
+      tags:
+      - movies
+      - movies
+      summary: Get movie by ID
+      description: "Retrieve detailed information about a specific movie.\n    \n\
+        \    **Returns:**\n    - Movie metadata (title, release date, IMDb URL)\n\
+        \    - List of genres as an array\n    \n    **Movie IDs:**\n    - Valid range:\
+        \ 1 to 1682\n    - Some IDs may not exist in the dataset"
+      operationId: get_movie_api_v1_movies__movie_id__get
+      parameters:
+      - name: movie_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          description: The ID of the movie to retrieve
+          title: Movie Id
+        description: The ID of the movie to retrieve
+        example: 1
+      responses:
+        '200':
+          description: Movie found and returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+              example:
+                id: 1
+                title: Toy Story (1995)
+                release_date: '1995-01-01'
+                imdb_url: http://us.imdb.com/M/title-exact?Toy%20Story%20(1995)
+                genres:
+                - Animation
+                - Children's
+                - Comedy
+        '404':
+          description: Movie not found
+          content:
+            application/json:
+              example:
+                detail: Movie 9999 not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/movies/search/{title}:
+    get:
+      tags:
+      - movies
+      - movies
+      summary: Search movies by title
+      description: "Search for movies by title using case-insensitive partial matching.\n\
+        \    \n    **Examples:**\n    - \"toy\" \u2192 finds \"Toy Story (1995)\"\n\
+        \    - \"star wars\" \u2192 finds all Star Wars movies\n    - \"the\" \u2192\
+        \ finds all movies with \"the\" in title\n    \n    **Note:** Returns up to\
+        \ 10 results by default."
+      operationId: search_movies_api_v1_movies_search__title__get
+      parameters:
+      - name: title
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          description: Title or partial title to search for
+          title: Title
+        description: Title or partial title to search for
+        example: toy
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          description: Maximum number of results to return
+          default: 10
+          title: Limit
+        description: Maximum number of results to return
+        example: 10
+      responses:
+        '200':
+          description: List of matching movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+                title: Response Search Movies Api V1 Movies Search  Title  Get
+              example:
+              - id: 1
+                title: Toy Story (1995)
+                release_date: '1995-01-01'
+                imdb_url: http://us.imdb.com/M/title-exact?Toy%20Story%20(1995)
+                genres:
+                - Animation
+                - Children's
+                - Comedy
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/genres:
+    get:
+      tags:
+      - movies
+      - movies
+      summary: List all available genres
+      description: "Get a list of all genres available in the MovieLens 100K dataset.\n\
+        \    \n    **Available Genres:**\n    - Action, Adventure, Animation, Children's,\
+        \ Comedy\n    - Crime, Documentary, Drama, Fantasy, Film-Noir\n    - Horror,\
+        \ Musical, Mystery, Romance, Sci-Fi\n    - Thriller, War, Western, unknown"
+      operationId: list_genres_api_v1_genres_get
+      responses:
+        '200':
+          description: List of all available genres
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
+                title: Response List Genres Api V1 Genres Get
+              example:
+              - Action
+              - Adventure
+              - Animation
+              - Children's
+              - Comedy
+              - Crime
+              - Documentary
+              - Drama
+  /api/v1/users/{user_id}/ratings:
+    get:
+      tags:
+      - ratings
+      - ratings
+      summary: Get user's ratings
+      description: "Retrieve all ratings submitted by a specific user.\n    \n   \
+        \ **Use Cases:**\n    - View user's rating history\n    - Analyze user preferences\n\
+        \    - Build user profiles for recommendations\n    \n    **Dataset Info:**\n\
+        \    - Users can rate movies on a scale of 1-5 stars\n    - Each user has\
+        \ rated multiple movies\n    - Timestamps indicate when ratings were made"
+      operationId: get_user_ratings_api_v1_users__user_id__ratings_get
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          description: User ID (1-943)
+          title: User Id
+        description: User ID (1-943)
+        example: 1
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of ratings to skip
+          default: 0
+          title: Skip
+        description: Number of ratings to skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Max ratings to return
+          default: 10
+          title: Limit
+        description: Max ratings to return
+      responses:
+        '200':
+          description: List of user's ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rating'
+                title: Response Get User Ratings Api V1 Users  User Id  Ratings Get
+              example:
+              - id: 1
+                user_id: 1
+                movie_id: 242
+                rating: 3
+                timestamp: 881250949
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/movies/{movie_id}/ratings:
+    get:
+      tags:
+      - ratings
+      - ratings
+      summary: Get movie's ratings
+      description: "Retrieve all ratings for a specific movie.\n    \n    **Use Cases:**\n\
+        \    - View movie's rating distribution\n    - Analyze movie popularity\n\
+        \    - Calculate average ratings\n    \n    **Features:**\n    - Paginated\
+        \ results\n    - Includes user IDs and timestamps\n    - Can be used with\
+        \ statistics endpoint for aggregated data"
+      operationId: get_movie_ratings_api_v1_movies__movie_id__ratings_get
+      parameters:
+      - name: movie_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          description: Movie ID (1-1682)
+          title: Movie Id
+        description: Movie ID (1-1682)
+        example: 1
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of ratings to skip
+          default: 0
+          title: Skip
+        description: Number of ratings to skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Max ratings to return
+          default: 10
+          title: Limit
+        description: Max ratings to return
+      responses:
+        '200':
+          description: List of movie's ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Rating'
+                title: Response Get Movie Ratings Api V1 Movies  Movie Id  Ratings
+                  Get
+              example:
+              - id: 1
+                user_id: 196
+                movie_id: 242
+                rating: 3
+                timestamp: 881250949
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/movies/{movie_id}/statistics:
+    get:
+      tags:
+      - ratings
+      - ratings
+      summary: Get movie rating statistics
+      description: "Get aggregated rating statistics for a movie.\n    \n    **Returns:**\n\
+        \    - Total number of ratings\n    - Average rating\n    - Minimum rating\n\
+        \    - Maximum rating\n    \n    **Example Use Cases:**\n    - Display average\
+        \ rating on movie cards\n    - Sort movies by popularity (rating count)\n\
+        \    - Filter highly-rated movies (avg >= 4.0)"
+      operationId: get_movie_statistics_api_v1_movies__movie_id__statistics_get
+      parameters:
+      - name: movie_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          description: Movie ID (1-1682)
+          title: Movie Id
+        description: Movie ID (1-1682)
+        example: 1
+      responses:
+        '200':
+          description: Movie rating statistics
+          content:
+            application/json:
+              schema: {}
+              example:
+                count: 583
+                average: 4.15
+                min: 1
+                max: 5
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /:
+    get:
+      tags:
+      - system
+      summary: API Root
+      description: Welcome endpoint with API information and navigation links
+      operationId: root__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Movie:
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          title: Title
+          description: Movie title (includes year)
+        release_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Release Date
+          description: Movie release date
+        imdb_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Imdb Url
+          description: IMDb URL
+        genres:
+          items:
+            type: string
+          type: array
+          title: Genres
+          description: List of movie genres
+        id:
+          type: integer
+          title: Id
+          description: Unique movie identifier
+      type: object
+      required:
+      - title
+      - id
+      title: Movie
+      description: Schema for movie responses.
+    MovieList:
+      properties:
+        movies:
+          items:
+            $ref: '#/components/schemas/Movie'
+          type: array
+          title: Movies
+        total:
+          type: integer
+          title: Total
+        skip:
+          type: integer
+          title: Skip
+        limit:
+          type: integer
+          title: Limit
+      type: object
+      required:
+      - movies
+      - total
+      - skip
+      - limit
+      title: MovieList
+      description: Schema for paginated movie list response.
+    Rating:
+      properties:
+        rating:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Rating
+          description: Rating value (1-5 stars)
+        id:
+          type: integer
+          title: Id
+          description: Unique rating identifier
+        user_id:
+          type: integer
+          title: User Id
+          description: User ID who rated
+        movie_id:
+          type: integer
+          title: Movie Id
+          description: Movie ID being rated
+        timestamp:
+          type: integer
+          title: Timestamp
+          description: Unix timestamp of when rating was created
+      type: object
+      required:
+      - rating
+      - id
+      - user_id
+      - movie_id
+      - timestamp
+      title: Rating
+      description: Schema for rating responses.
+    User:
+      properties:
+        age:
+          type: integer
+          maximum: 120.0
+          minimum: 1.0
+          title: Age
+          description: User's age
+        gender:
+          type: string
+          pattern: ^[MF]$
+          title: Gender
+          description: User's gender (M or F)
+        occupation:
+          type: string
+          maxLength: 50
+          title: Occupation
+          description: User's occupation
+        zip_code:
+          type: string
+          maxLength: 10
+          title: Zip Code
+          description: User's zip code
+        id:
+          type: integer
+          title: Id
+      type: object
+      required:
+      - age
+      - gender
+      - occupation
+      - zip_code
+      - id
+      title: User
+      description: Schema for user responses.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
